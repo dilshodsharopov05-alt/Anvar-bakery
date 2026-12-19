@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Anvar Bakery — Kuryer</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--p:#f4b400;--onp:#2b1a12;--pl:#fff3cc;--ac:#8a5a00;--bg:#f5f4f0;--card:#fff;--tx:#2b1a12;--mu:#6f665e;--bd:#e6e2da;--ok:#15803d;--er:#c62828;--bar:#2b1a12;--onbar:#f4b400}
+[data-theme=dark]{--pl:#3a2e10;--ac:#f4b400;--bg:#17120f;--card:#231c17;--tx:#f3ece4;--mu:#a89d92;--bd:#372d25;--ok:#4ade80;--bar:#f4b400;--onbar:#2b1a12}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,.cash,.num{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+body{background:var(--bg);color:var(--tx);padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+button,a{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:50;background:var(--bar);color:var(--onbar);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:1.1rem;line-height:1.2}
+h1 small{display:block;font-family:system-ui,sans-serif;font-size:.72rem;font-weight:500;opacity:.8}
+.cash{background:var(--onbar);color:var(--bar);padding:6px 12px;border-radius:99px;font-size:.84rem;font-weight:800;white-space:nowrap}
+main{max-width:640px;margin:0 auto;padding:12px 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px}
+.sum{background:var(--pl);border-color:transparent}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.agg{font-size:.9rem;line-height:1.7;margin-top:6px}
+.two{display:flex;gap:8px}
+.btn{flex:1;display:block;padding:13px 10px;border-radius:12px;background:var(--p);color:var(--onp);font-weight:700;font-size:.9rem;text-align:center;text-decoration:none}
+.btn.dark{background:var(--bar);color:var(--onbar)}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.ghost{background:var(--pl);color:var(--tx)}
+.btn:disabled{opacity:.45}
+.bd{font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--pl);white-space:nowrap}
+.s-ON_WAY{background:#e0e7ff;color:#312e81}.s-DELIVERED{background:#dcfce7;color:#14532d}
+.order.done{opacity:.6}
+.line{font-size:.88rem;line-height:1.55;margin-top:6px}
+.line a{font-weight:700}
+.items{background:var(--bg);border-radius:10px;padding:10px;margin:10px 0;font-size:.9rem;line-height:1.6;white-space:pre-line}
+.money{font-weight:800;color:var(--ac)}
+.mu{color:var(--mu);font-size:.76rem}
+.empty{text-align:center;padding:36px 16px;color:var(--mu);line-height:1.6}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:flex-end}
+.sheet-in{background:var(--bg);width:100%;max-width:640px;margin:0 auto;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+.sheet-in pre{white-space:pre-wrap;font:inherit;line-height:1.6;margin:10px 0 16px}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.gate{padding:48px 24px;text-align:center;line-height:1.6}
+#toasts{position:fixed;top:12px;left:12px;right:12px;z-index:300;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{background:#2b1a12;color:#fff;padding:11px 16px;border-radius:12px;font-size:.86rem;font-weight:600;animation:up .2s}
+.toast.err{background:#b71c1c}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Kuryer paneli<small id="who">Smena</small></h1>
+<span class="cash" id="cash">0 so'm</span>
+</header>
+<main>
+<div class="gate hidden" id="gate"></div>
+<div id="app">
+<div class="card sum">
+<div class="row"><b>Sexdan yig'iladigan mahsulotlar</b><span class="bd" id="cnt">0 ta</span></div>
+<div class="agg" id="agg">Hozircha yig'iladigan mahsulot yo'q.</div>
+</div>
+<div class="two" style="margin-bottom:12px">
+<button class="btn" onclick="batch('COLLECT')">📦 Hammasini yig'ish</button>
+<button class="btn dark" onclick="batch('ON_WAY')">🚚 Yo'lga chiqdim</button>
+</div>
+<div id="list"><div class="empty">Yuklanmoqda...</div></div>
+<button class="btn ghost" style="width:100%;margin-top:6px" onclick="closeShift()">🏁 Smenani yakunlash (Z-Achot)</button>
+</div>
+</main>
+<div class="sheet hidden" id="sheet" onclick="if(event.target===this)$('#sheet').classList.add('hidden')">
+<div class="sheet-in"><b id="sh-t">Z-Achot</b><pre id="sh-p"></pre><button class="btn" onclick="$('#sheet').classList.add('hidden')">Yopish</button></div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<script>
+const API=location.origin;
+const tg=window.Telegram&&window.Telegram.WebApp;
+const INIT=(tg&&tg.initData)||"";
+const $=s=>document.querySelector(s);
+try{if(tg){tg.ready();tg.expand()}}catch(e){}
+document.documentElement.dataset.theme=(tg&&tg.colorScheme)||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");
+try{if(tg){tg.setHeaderColor(getComputedStyle(document.documentElement).getPropertyValue("--bar").trim())}}catch(e){}
+
+$("#who").textContent=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.first_name)||"Smena";
+const STATUS={NEW:"Yangi",COLLECTING:"Yig'ilmoqda",ON_WAY:"Yo'lda",DELIVERED:"Topshirildi"};
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>String(Math.round(Number(n)||0)).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" so'm";
+let sig="",busy=false;
+
+async function api(path,body){
+  let r;
+  try{
+    r=await fetch(API+path,{method:body?"POST":"GET",headers:{"X-Tg-Init-Data":INIT,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+  }catch(e){throw new Error("Serverga ulanib bo'lmadi. Internetni tekshiring.")}
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||d.ok===false){const e=new Error(d.error||"Xatolik. Qayta urinib ko'ring.");e.status=r.status;throw e}
+  return d;
+}
+function toast(m,t){const e=document.createElement("div");e.className="toast "+(t||"");e.textContent=m;$("#toasts").append(e);setTimeout(()=>e.remove(),3000)}
+function ask(msg,cb){if(tg&&tg.showConfirm){try{return tg.showConfirm(msg,ok=>{if(ok)cb()})}catch(e){}}if(confirm(msg))cb()}
+function gate(msg){$("#app").classList.add("hidden");const g=$("#gate");g.classList.remove("hidden");g.textContent=msg}
+
+function render(orders){
+  let cash=0,active=0;const agg={};
+  orders.forEach(o=>{
+    if(o.status==="DELIVERED")cash+=+o.total_amount;
+    else{active++;(o.items||[]).forEach(i=>{agg[i.name]=(agg[i.name]||0)+ +i.qty})}
+  });
+  $("#cash").textContent=money(cash);
+  $("#cnt").textContent=active+" ta zakaz";
+  const e=Object.entries(agg);
+  $("#agg").innerHTML=e.length?e.map(([n,q])=>`• <b>${esc(n)}</b>: ${q} ta`).join("<br>"):"Hozircha yig'iladigan mahsulot yo'q.";
+  $("#list").innerHTML=orders.length?orders.map(o=>{
+    const done=o.status==="DELIVERED";
+    const map=(o.lat&&o.lng)?`https://maps.google.com/?q=${o.lat},${o.lng}`:`https://maps.google.com/?q=${encodeURIComponent(o.address+" Toshkent")}`;
+    const lines=(o.items||[]).map(i=>`• ${i.name} — ${i.qty} ta`).join("\n")||o.items_text||"";
+    return `<div class="card order ${done?"done":""}"><div class="row"><b>№${o.id} · ${esc(o.client_name)}</b><span class="bd s-${esc(o.status)}">${esc(STATUS[o.status]||o.status)}</span></div>
+<div class="line">📞 <a href="tel:${esc(String(o.phone).replace(/[^\d+]/g,""))}">${esc(o.phone)}</a><br>📍 ${esc(o.address)}<br><a href="${map}" target="_blank" rel="noopener">🗺 Xaritada ochish</a></div>
+<div class="items">${esc(lines)}</div>
+<div class="row"><span class="money">💵 Naqd: ${money(o.total_amount)}</span><span class="mu">${esc(o.created_at)}</span></div>
+${done?"":`<div class="two" style="margin-top:12px"><button class="btn ok" onclick="deliver(${+o.id})">✅ Topshirildi</button><button class="btn ghost" onclick="transfer(${+o.id})">🔄 Sherigimga</button></div>`}</div>`;
+  }).join(""):`<div class="empty">Sizning smenangizda faol buyurtmalar yo'q.</div>`;
+}
+async function load(force){
+  try{
+    const r=await api("/api/courier/orders");
+    const s=JSON.stringify(r.orders);
+    if(s!==sig||force){sig=s;render(r.orders)}
+  }catch(e){
+    if(e.status===401||e.status===403)gate(e.message);
+    else if(!sig)$("#list").innerHTML=`<div class="empty">${esc(e.message)}</div>`;
+  }
+}
+async function act(fn,okMsg){
+  if(busy)return;busy=true;
+  try{await fn();if(okMsg)toast(okMsg)}catch(e){toast(e.message,"err")}
+  finally{busy=false;load(true)}
+}
+const batch=a=>act(async()=>{const r=await api("/api/courier/batch",{action:a});toast(r.count?`${r.count} ta buyurtma yangilandi`:"O'zgartiradigan buyurtma yo'q")});
+const deliver=id=>ask(`№${id} buyurtma topshirildimi?`,()=>act(()=>api("/api/orders/status",{order_id:id,status:"DELIVERED"}),"Topshirildi"));
+const transfer=id=>ask(`№${id} buyurtmani keyingi smena kuryeriga uzatasizmi?`,()=>act(async()=>{const r=await api("/api/orders/transfer",{order_id:id});toast("Uzatildi: "+r.target_name)}));
+const closeShift=()=>ask("Smenani yakunlab, Z-Achot hisobotini Adminga yuborasizmi?",()=>act(async()=>{
+  const r=await api("/api/courier/z-close",{});
+  $("#sh-t").textContent="Z-Achot";$("#sh-p").textContent=r.report;$("#sheet").classList.remove("hidden");
+}));
+
+if(!INIT)gate("Bu panelni Telegram botdagi «Kuryer Paneli» tugmasi orqali oching.");
+else{
+  load();
+  setInterval(()=>{if(!document.hidden)load()},8000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+}
+</script>
+</body>
+</html>

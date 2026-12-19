@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Anvar Bakery — Admin</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--p:#f4b400;--onp:#2b1a12;--pl:#fff3cc;--ac:#8a5a00;--bg:#f5f4f0;--card:#fff;--tx:#2b1a12;--mu:#6f665e;--bd:#e6e2da;--ok:#15803d;--er:#c62828;--bar:#2b1a12;--onbar:#f4b400}
+[data-theme=dark]{--pl:#3a2e10;--ac:#f4b400;--bg:#17120f;--card:#231c17;--tx:#f3ece4;--mu:#a89d92;--bd:#372d25;--ok:#4ade80;--bar:#f4b400;--onbar:#2b1a12}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h3,.num{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+body{background:var(--bg);color:var(--tx);padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+button,a,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:50;background:var(--bar);color:var(--onbar);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:1.1rem}
+.xl{background:var(--onbar);color:var(--bar);padding:8px 12px;border-radius:10px;font-weight:700;font-size:.78rem}
+.tabs{display:flex;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:48px;z-index:40}
+.tab{flex:1;padding:10px 2px 9px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:700;font-size:.72rem;color:var(--mu);border-bottom:3px solid transparent}
+.tab span{font-size:1.1rem;line-height:1.2}
+.tab.on{color:var(--tx);border-bottom-color:var(--p)}
+main{max-width:720px;margin:0 auto;padding:12px 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.card.late{border-color:#f5a3a3}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}
+.stat small{display:block;font-size:.68rem;color:var(--mu);font-weight:700}
+.stat b{display:block;font-size:.92rem;margin-top:3px}
+input,select{width:100%;padding:11px 12px;border:1.5px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font-size:16px;outline:0}
+input:focus,select:focus{border-color:var(--p)}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:10px 0;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 12px;border-radius:99px;background:var(--card);border:1px solid var(--bd);font-size:.76rem;font-weight:700}
+.chip.on{background:var(--bar);color:var(--onbar);border-color:var(--bar)}
+.btn{display:block;padding:11px 12px;border-radius:10px;background:var(--p);color:var(--onp);font-weight:700;font-size:.84rem;text-align:center}
+.btn.full{width:100%;margin-bottom:10px}
+.btn.dark{background:var(--bar);color:var(--onbar)}
+.btn.ghost{background:var(--pl);color:var(--tx)}
+.btn.danger{background:#fde2e1;color:#9b1c1c}
+.btn:disabled{opacity:.5}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.two{display:flex;gap:8px}.two>*{flex:1}
+.bd{font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--pl);white-space:nowrap}
+.bd.late{background:#fee2e2;color:#7f1d1d}
+.s-ON_WAY{background:#e0e7ff;color:#312e81}.s-DELIVERED{background:#dcfce7;color:#14532d}.s-CANCELLED{background:#fee2e2;color:#7f1d1d}
+.line{font-size:.8rem;color:var(--mu);line-height:1.6;margin:6px 0}
+.items{background:var(--bg);border-radius:8px;padding:8px;font-size:.84rem;line-height:1.55;white-space:pre-line;margin-bottom:8px}
+.thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--pl);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex:none}
+.empty{text-align:center;padding:32px 16px;color:var(--mu);line-height:1.6}
+.fg{margin-bottom:10px}
+.fg label{display:block;font-size:.74rem;font-weight:700;color:var(--mu);margin-bottom:4px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--bd);font-size:.84rem}
+.q{display:flex;align-items:center;gap:8px}
+.q button{width:30px;height:30px;border-radius:8px;background:var(--pl);font-weight:800}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:flex-end}
+.sheet-in{background:var(--bg);width:100%;max-width:720px;margin:0 auto;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto;animation:up .22s ease-out}
+.sheet-in h3{margin-bottom:12px;font-size:1.05rem}
+.sheet-in pre{white-space:pre-wrap;font:inherit;line-height:1.6;margin:10px 0 16px}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.gate{padding:48px 24px;text-align:center;line-height:1.6}
+#toasts{position:fixed;top:12px;left:12px;right:12px;z-index:300;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{background:#2b1a12;color:#fff;padding:11px 16px;border-radius:12px;font-size:.86rem;font-weight:600;animation:up .2s}
+.toast.err{background:#b71c1c}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Anvar Bakery · Admin</h1><button class="xl" onclick="exportExcel()">📥 Excel (botga)</button></header>
+<div class="tabs" id="tabs">
+<button class="tab on" data-t="orders"><span>📦</span>Buyurtmalar</button><button class="tab" data-t="products"><span>🥖</span>Mahsulotlar</button><button class="tab" data-t="z"><span>🧾</span>Z-Achot</button><button class="tab" data-t="users"><span>👥</span>Mijozlar</button>
+</div>
+<main>
+<div class="gate hidden" id="gate"></div>
+<div id="app">
+<section id="t-orders">
+<div class="stats">
+<div class="stat"><small>☀️ Kunduzgi kassa</small><b id="st-day">0 so'm</b></div>
+<div class="stat"><small>🌙 Tungi kassa</small><b id="st-night">0 so'm</b></div>
+<div class="stat"><small>⏳ Kechikkan</small><b id="st-late" style="color:var(--er)">0 ta</b></div>
+</div>
+<button class="btn full dark" onclick="openPhone()">➕ Telefon zakazi qo'shish</button>
+<input id="q" type="search" placeholder="№, ism yoki telefon bo'yicha qidirish" oninput="renderOrders()">
+<div class="chips" id="flt">
+<button class="chip on" data-f="ALL">Barchasi</button><button class="chip" data-f="OPEN">Faol</button><button class="chip" data-f="LATE">Kechikkan</button><button class="chip" data-f="NEW">Yangi</button><button class="chip" data-f="ON_WAY">Yo'lda</button><button class="chip" data-f="DELIVERED">Topshirilgan</button><button class="chip" data-f="CANCELLED">Bekor</button>
+</div>
+<div id="orders"><div class="empty">Yuklanmoqda...</div></div>
+</section>
+<section id="t-products" class="hidden"><button class="btn full dark" onclick="openProd()">➕ Yangi mahsulot</button><div id="prods"></div></section>
+<section id="t-z" class="hidden">
+<div class="card"><b>🧾 Smena Z-Achotini chiqarish</b><div class="line">Topshirilgan buyurtmalar bo'yicha kuryer kassasini yopadi va hisobotni botga yuboradi.</div>
+<div class="two"><button class="btn dark" onclick="closeZ('DAY')">☀️ Kunduzgi</button><button class="btn dark" onclick="closeZ('NIGHT')">🌙 Tungi</button></div></div>
+<h3 style="margin:14px 0 8px;font-size:.95rem">Yopilgan Z-Achotlar</h3><div id="zlist"></div>
+</section>
+<section id="t-users" class="hidden"><div id="ulist"></div></section>
+</div>
+</main>
+
+<div class="sheet hidden" id="m-order" onclick="if(event.target===this)shut('m-order')"><div class="sheet-in">
+<h3 id="oe-title">Buyurtma</h3><input type="hidden" id="oe-id">
+<div class="fg"><label>Telefon</label><input id="oe-phone" type="tel"></div>
+<div class="fg"><label>Manzil</label><input id="oe-addr"></div>
+<div class="fg"><label>Holati</label><select id="oe-status"></select></div>
+<div class="fg"><label>Mahsulotlar</label><div id="oe-items"></div></div>
+<div class="two"><button class="btn ghost" onclick="shut('m-order')">Yopish</button><button class="btn" id="oe-save" onclick="saveOrder()">Saqlash</button></div>
+</div></div>
+
+<div class="sheet hidden" id="m-phone" onclick="if(event.target===this)shut('m-phone')"><div class="sheet-in">
+<h3>Telefon zakazi</h3>
+<div class="fg"><label>Mijoz ismi</label><input id="np-name" placeholder="Mijoz yoki do'kon nomi"></div>
+<div class="fg"><label>Telefon</label><input id="np-phone" type="tel" value="+998 "></div>
+<div class="fg"><label>Qabul qilish</label><select id="np-type" onchange="$('#np-addr-g').classList.toggle('hidden',this.value==='pickup')"><option value="delivery">🚚 Yetkazib berish</option><option value="pickup">🏃 Labzakdan olib ketish</option></select></div>
+<div class="fg" id="np-addr-g"><label>Manzil</label><input id="np-addr" placeholder="Tuman, ko'cha, mo'ljal"></div>
+<div class="fg"><label>Mahsulotlar</label><div id="np-items"></div></div>
+<div class="two"><button class="btn ghost" onclick="shut('m-phone')">Yopish</button><button class="btn" id="np-save" onclick="savePhone()">Zakaz yaratish</button></div>
+</div></div>
+
+<div class="sheet hidden" id="m-prod" onclick="if(event.target===this)shut('m-prod')"><div class="sheet-in">
+<h3 id="pr-title">Mahsulot</h3><input type="hidden" id="pr-id">
+<div class="fg"><label>Nomi</label><input id="pr-name" placeholder="Masalan: Hot-dog (katta)"></div>
+<div class="fg"><label>Toifa</label><select id="pr-cat"><option value="hotdog">🌭 Hot-dog</option><option value="burger">🍔 Gamburger</option><option value="bread">🥖 Baton va qolipli</option></select></div>
+<div class="fg"><label>Paket soni / izoh</label><input id="pr-desc" placeholder="Masalan: 10 dona"></div>
+<div class="fg"><label>Narxi (so'm)</label><input id="pr-price" type="number" inputmode="numeric" placeholder="25000"></div>
+<div class="fg"><label>Rasm (ixtiyoriy)</label><input id="pr-file" type="file" accept="image/*"></div>
+<div class="fg"><label>Yoki rasm havolasi</label><input id="pr-url" placeholder="https://..."></div>
+<div class="two"><button class="btn ghost" onclick="shut('m-prod')">Yopish</button><button class="btn" id="pr-save" onclick="saveProd()">Saqlash</button></div>
+</div></div>
+
+<div class="sheet hidden" id="m-z" onclick="if(event.target===this)shut('m-z')"><div class="sheet-in"><b>Z-Achot</b><pre id="z-text"></pre><button class="btn full" onclick="shut('m-z')">Yopish</button></div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+const API=location.origin;
+const tg=window.Telegram&&window.Telegram.WebApp;
+const INIT=(tg&&tg.initData)||"";
+const $=s=>document.querySelector(s);
+try{if(tg){tg.ready();tg.expand()}}catch(e){}
+document.documentElement.dataset.theme=(tg&&tg.colorScheme)||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");
+try{if(tg)tg.setHeaderColor(getComputedStyle(document.documentElement).getPropertyValue("--bar").trim())}catch(e){}
+
+const STATUS={NEW:"Yangi",COLLECTING:"Yig'ilmoqda",ON_WAY:"Yo'lda",DELIVERED:"Topshirildi",CANCELLED:"Bekor qilindi"};
+const OPEN=["NEW","COLLECTING","ON_WAY"];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>String(Math.round(Number(n)||0)).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" so'm";
+let ORDERS=[],PRODUCTS=[],flt="ALL",tab="orders",editItems=[],phoneCart={},busy=false,osig="";
+
+async function api(path,opt){
+  opt=opt||{};
+  const h={"X-Tg-Init-Data":INIT};
+  if(opt.json!==undefined){h["Content-Type"]="application/json";opt.body=JSON.stringify(opt.json)}
+  let r;
+  try{r=await fetch(API+path,{method:opt.method||(opt.body?"POST":"GET"),headers:h,body:opt.body})}
+  catch(e){throw new Error("Serverga ulanib bo'lmadi. Internetni tekshiring.")}
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||d.ok===false){const e=new Error(d.error||"Xatolik. Qayta urinib ko'ring.");e.status=r.status;throw e}
+  return d;
+}
+function toast(m,t){const e=document.createElement("div");e.className="toast "+(t||"");e.textContent=m;$("#toasts").append(e);setTimeout(()=>e.remove(),3000)}
+function ask(msg,cb){if(tg&&tg.showConfirm){try{return tg.showConfirm(msg,ok=>{if(ok)cb()})}catch(e){}}if(confirm(msg))cb()}
+function gate(msg){$("#app").classList.add("hidden");$("#tabs").classList.add("hidden");const g=$("#gate");g.classList.remove("hidden");g.textContent=msg}
+const open_=id=>$("#"+id).classList.remove("hidden"),shut=id=>$("#"+id).classList.add("hidden");
+async function act(btn,fn){
+  if(busy)return;busy=true;if(btn)btn.disabled=true;
+  try{await fn()}catch(e){toast(e.message,"err");if(e.status===401||e.status===403)gate(e.message)}
+  finally{busy=false;if(btn)btn.disabled=false}
+}
+
+/* ---- tablar ---- */
+$("#tabs").onclick=e=>{
+  const b=e.target.closest(".tab");if(!b)return;
+  tab=b.dataset.t;
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
+  ["orders","products","z","users"].forEach(t=>$("#t-"+t).classList.toggle("hidden",t!==tab));
+  if(tab==="products")loadProducts();
+  if(tab==="z")loadZ();
+  if(tab==="users")loadUsers();
+};
+$("#flt").onclick=e=>{
+  const b=e.target.closest(".chip");if(!b)return;
+  flt=b.dataset.f;
+  document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b));
+  renderOrders();
+};
+
+/* ---- buyurtmalar ---- */
+function late(o){
+  if(!OPEN.includes(o.status))return false;
+  const ref=o.release_at||o.created_at;if(!ref)return false;
+  return Date.now()-new Date(ref.replace(" ","T")+"+05:00").getTime()>3600000;
+}
+async function loadOrders(){
+  try{
+    const r=await api("/api/admin/orders");
+    const s=JSON.stringify(r);
+    $("#st-day").textContent=money(r.stats.cash_day);$("#st-night").textContent=money(r.stats.cash_night);$("#st-late").textContent=r.stats.late+" ta";
+    if(s!==osig){osig=s;ORDERS=r.orders;renderOrders()}
+  }catch(e){
+    if(e.status===401||e.status===403)gate(e.message);
+    else if(!osig)$("#orders").innerHTML=`<div class="empty">${esc(e.message)}</div>`;
+  }
+}
+function renderOrders(){
+  const q=$("#q").value.toLowerCase().replace(/[#№]/g,"").trim();
+  let list=ORDERS.filter(o=>flt==="ALL"||(flt==="OPEN"?OPEN.includes(o.status):flt==="LATE"?late(o):o.status===flt));
+  if(q)list=list.filter(o=>String(o.id)===q||String(o.id).includes(q)||(o.client_name||"").toLowerCase().includes(q)||(o.phone||"").includes(q));
+  $("#orders").innerHTML=list.map(o=>{
+    const lt=late(o),lines=(o.items||[]).map(i=>`• ${i.name} — ${i.qty} ta`).join("\n")||o.items_text||"";
+    return `<div class="card ${lt?"late":""}"><div class="row"><b>№${o.id} · ${esc(o.client_name)}</b><span class="bd s-${esc(o.status)}">${esc(STATUS[o.status]||o.status)}</span></div>
+<div class="line">📞 <a href="tel:${esc(String(o.phone).replace(/[^\d+]/g,""))}">${esc(o.phone)}</a> · 📍 ${esc(o.address)}<br>🕒 ${esc(o.created_at)} · ${o.shift==="DAY"?"☀️ Kunduzgi":"🌙 Tungi"}${o.delivery_type==="pickup"?" · 🏃 Olib ketish":""}
+${o.held?`<br><b>⏳ Kuryerga ${esc(String(o.release_at).slice(11))} da beriladi</b>`:""}${lt?`<br><span class="bd late">⚠️ Kechikkan</span>`:""}</div>
+<div class="items">${esc(lines)}</div>
+<div class="row"><b>💵 ${money(o.total_amount)}</b>${+o.z_closed?`<span class="bd">🔒 Z-Achot yopilgan</span>`:`<div class="two"><button class="btn ghost" onclick="openOrder(${+o.id})">✏️</button>${OPEN.includes(o.status)?`<button class="btn danger" onclick="cancelOrder(${+o.id})">❌</button>`:""}</div>`}</div></div>`;
+  }).join("")||`<div class="empty">Buyurtma topilmadi.</div>`;
+}
+function cancelOrder(id){ask(`Buyurtma №${id} bekor qilinsinmi?`,()=>act(null,async()=>{
+  await api("/api/orders/status",{json:{order_id:id,status:"CANCELLED"}});toast("Bekor qilindi");loadOrders()}))}
+
+function openOrder(id){
+  const o=ORDERS.find(x=>x.id===id);if(!o)return;
+  $("#oe-id").value=id;$("#oe-title").textContent=`Buyurtma №${id}`;
+  $("#oe-phone").value=o.phone;$("#oe-addr").value=o.address;
+  $("#oe-status").innerHTML=Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${k===o.status?"selected":""}>${v}</option>`).join("");
+  editItems=(o.items||[]).map(i=>({id:i.id,name:i.name,price:i.price,qty:i.qty}));
+  drawEdit();open_("m-order");
+}
+function drawEdit(){
+  $("#oe-items").innerHTML=editItems.map((it,k)=>`<div class="li"><span><b>${esc(it.name)}</b> · ${money(it.price)}</span><span class="q"><button onclick="eq(${k},-1)">−</button><b>${it.qty}</b><button onclick="eq(${k},1)">+</button></span></div>`).join("")||"—";
+}
+function eq(k,d){editItems[k].qty=Math.max(0,Math.min(500,editItems[k].qty+d));drawEdit()}
+function saveOrder(){act($("#oe-save"),async()=>{
+  const id=+$("#oe-id").value,o=ORDERS.find(x=>x.id===id),st=$("#oe-status").value;
+  await api(`/api/orders/${id}`,{method:"PUT",json:{phone:$("#oe-phone").value.trim(),address:$("#oe-addr").value.trim(),items:editItems.map(i=>({id:i.id,qty:i.qty}))}});
+  if(o&&st!==o.status)await api("/api/orders/status",{json:{order_id:id,status:st}});
+  shut("m-order");toast("Saqlandi");loadOrders();
+})}
+
+/* ---- telefon zakazi ---- */
+async function openPhone(){
+  if(!PRODUCTS.length)await loadProducts();
+  phoneCart={};$("#np-name").value="";$("#np-phone").value="+998 ";$("#np-addr").value="";drawPhone();open_("m-phone");
+}
+function drawPhone(){
+  $("#np-items").innerHTML=PRODUCTS.map(p=>`<div class="li"><span><b>${esc(p.name)}</b> · ${money(p.price)}</span><span class="q"><button onclick="pq(${p.id},-1)">−</button><b>${phoneCart[p.id]||0}</b><button onclick="pq(${p.id},1)">+</button></span></div>`).join("")||`<div class="empty">Avval mahsulot qo'shing.</div>`;
+}
+function pq(id,d){const n=Math.max(0,(phoneCart[id]||0)+d);if(n)phoneCart[id]=n;else delete phoneCart[id];drawPhone()}
+function savePhone(){act($("#np-save"),async()=>{
+  const items=Object.entries(phoneCart).map(([id,qty])=>({id:+id,qty}));
+  if(!items.length)throw new Error("Kamida 1 ta mahsulot tanlang");
+  await api("/api/orders",{json:{source:"phone",client_name:$("#np-name").value.trim(),phone:$("#np-phone").value.trim(),delivery_type:$("#np-type").value,address:$("#np-addr").value.trim(),items}});
+  shut("m-phone");toast("Zakaz yaratildi");loadOrders();
+})}
+
+/* ---- mahsulotlar ---- */
+async function loadProducts(){
+  try{
+    PRODUCTS=(await api("/api/products")).products;
+    $("#prods").innerHTML=PRODUCTS.map(p=>`<div class="card row"><div class="row" style="gap:10px;justify-content:flex-start;flex:1;min-width:0">${p.image_url?`<img class="thumb" src="${esc(p.image_url)}" alt="">`:`<div class="thumb">🥖</div>`}<div><b>${esc(p.name)}</b><div class="line" style="margin:2px 0">${esc(p.description)}</div><b style="color:var(--ac)">${money(p.price)}</b></div></div><div class="two" style="flex:none"><button class="btn ghost" onclick="openProd(${p.id})">✏️</button><button class="btn danger" onclick="delProd(${p.id})">🗑</button></div></div>`).join("")||`<div class="empty">Hozircha mahsulot yo'q.</div>`;
+  }catch(e){toast(e.message,"err")}
+}
+function openProd(id){
+  const p=PRODUCTS.find(x=>x.id===id);
+  $("#pr-title").textContent=p?"Mahsulotni tahrirlash":"Yangi mahsulot";
+  $("#pr-id").value=p?p.id:"";$("#pr-name").value=p?p.name:"";$("#pr-cat").value=p?p.category:"hotdog";
+  $("#pr-desc").value=p?p.description:"";$("#pr-price").value=p?p.price:"";$("#pr-file").value="";
+  $("#pr-url").value=p&&!/\/api\/products\/\d+\/image/.test(p.image_url)?p.image_url:"";
+  open_("m-prod");
+}
+function saveProd(){act($("#pr-save"),async()=>{
+  const f=new FormData(),file=$("#pr-file").files[0];
+  f.append("id",$("#pr-id").value);f.append("name",$("#pr-name").value.trim());f.append("category",$("#pr-cat").value);
+  f.append("description",$("#pr-desc").value.trim());f.append("price",$("#pr-price").value);f.append("image_url",$("#pr-url").value.trim());
+  if(file)f.append("image",file);
+  await api("/api/products",{method:"POST",body:f});
+  shut("m-prod");toast("Saqlandi");loadProducts();
+})}
+function delProd(id){ask("Ushbu mahsulot o'chirilsinmi?",()=>act(null,async()=>{await api(`/api/products/${id}`,{method:"DELETE"});toast("O'chirildi");loadProducts()}))}
+
+/* ---- Z-Achot, mijozlar, Excel ---- */
+function closeZ(shift){ask("Ushbu smena uchun Z-Achot yopilsinmi? Topshirilgan buyurtmalar kassasi nolga tushadi.",()=>act(null,async()=>{
+  const r=await api("/api/courier/z-close",{json:{shift}});
+  $("#z-text").textContent=r.report;open_("m-z");loadZ();loadOrders();
+}))}
+async function loadZ(){
+  try{
+    const z=(await api("/api/admin/z-reports")).z_reports;
+    $("#zlist").innerHTML=z.map(r=>`<div class="card"><div class="row"><b>🧾 №${r.id} · ${esc(r.courier_name)}</b><span class="bd">${esc(r.closed_at)}</span></div><div class="items" style="margin-top:8px">${esc(r.items_summary)}</div><div class="row"><span>Buyurtmalar: <b>${r.order_count} ta</b></span><b style="color:var(--ok)">💵 ${money(r.total_cash)}</b></div></div>`).join("")||`<div class="empty">Hali Z-Achot yopilmagan.</div>`;
+  }catch(e){toast(e.message,"err")}
+}
+async function loadUsers(){
+  try{
+    const u=(await api("/api/admin/users")).users;
+    $("#ulist").innerHTML=u.map(x=>`<div class="card"><div class="row"><b>👤 ${esc(x.full_name||"Mijoz")}</b><span class="bd">${x.order_count} ta buyurtma</span></div><div class="line">📞 ${esc(x.phone||"kiritilmagan")} · 📍 ${esc(x.last_address||"manzil yo'q")}</div><b style="color:var(--ac)">Jami xarid: ${money(x.total_spent)}</b></div>`).join("")||`<div class="empty">Mijozlar bazasi bo'sh.</div>`;
+  }catch(e){toast(e.message,"err")}
+}
+function exportExcel(){act(null,async()=>{await api("/api/admin/export",{method:"POST",json:{}});toast("Excel fayl botga yuborildi")})}
+
+if(!INIT)gate("Bu panelni Telegram botdagi «Admin Panel» tugmasi orqali oching.");
+else{
+  loadOrders();loadProducts();
+  setInterval(()=>{if(!document.hidden&&tab==="orders")loadOrders()},10000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tab==="orders")loadOrders()});
+}
+</script>
+</body>
+</html>
