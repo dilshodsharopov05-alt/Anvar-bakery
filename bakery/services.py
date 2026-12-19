@@ -295,7 +295,10 @@ def set_status(actor: Actor, oid, new_status):
             else:
                 raise ApiError("Ruxsat yo'q", 403)
         if new_status != old:
-            db.run("UPDATE orders SET status=? WHERE id=?", (new_status, oid))
+            # Holat shu orada boshqa birov tomonidan o'zgargan bo'lsa, ustidan yozib yubormaymiz
+            if db.run("UPDATE orders SET status=? WHERE id=? AND status=? AND z_closed=0",
+                      (new_status, oid, old)) != 1:
+                raise ApiError("Buyurtma holati hozirgina o'zgardi. Ro'yxatni yangilab, qayta urinib ko'ring.", 409)
         o["status"] = new_status
     return order_view(o), old
 

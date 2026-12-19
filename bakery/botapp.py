@@ -17,6 +17,14 @@ from .config import ADMIN_IDS, COURIER_IDS
 dp = Dispatcher()
 bot: Bot = None  # main.py da init_bot() chaqiriladi
 run = asyncio.to_thread
+_tasks = set()
+
+
+def spawn(coro):
+    """Fon vazifasi: havolasini saqlab qo'yamiz, aks holda Python uni yarim yo'lda o'chirib yuborishi mumkin."""
+    t = asyncio.create_task(coro)
+    _tasks.add(t)
+    t.add_done_callback(_tasks.discard)
 
 STATUS_UZ = {"NEW": "🆕 Qabul kutilmoqda", "COLLECTING": "📦 Yig'ilmoqda", "ON_WAY": "🚚 Yo'lda",
              "DELIVERED": "✅ Topshirildi", "CANCELLED": "❌ Bekor qilindi"}
@@ -123,11 +131,18 @@ async def after_status_change(o, old, new, by_uid):
     """Holat o'zgargandan keyin mijozga (va kerak bo'lsa admin/kuryerga) xabar."""
     if new == old:
         return
-    await notify_client_status(o["user_id"], o["id"], new)
-    if new == "CANCELLED" and by_uid == o["user_id"]:
-        text = f"❌ Mijoz <b>№{o['id']}</b> buyurtmani bekor qildi."
+    if by_uid != o["user_id"]:
+        await notify_client_status(o["user_id"], o["id"], new)
+    if new != "CANCELLED":
+        return
+    by_client = by_uid == o["user_id"] and by_uid not in ADMIN_IDS
+    text = (f"❌ Mijoz <b>№{o['id']}</b> buyurtmani bekor qildi." if by_client
+            else f"❌ <b>№{o['id']}</b> buyurtma admin tomonidan bekor qilindi. Uni yetkazmang.")
+    if by_client:
         await tell_admins(text)
-        await safe_send(o.get("courier_id"), text)
+    # Kuryer buyurtmani olgan bo'lsagina unga aytamiz (keyingi smenaga qoldirilganini u hali ko'rmagan)
+    if o.get("courier_notified") and o.get("courier_id") and o.get("courier_id") != by_uid:
+        await safe_send(o["courier_id"], text)
 
 
 async def notify_transfer(o, target):
@@ -220,7 +235,7 @@ async def courier_collect(m: types.Message):
     for o in rows:
         for it in o["items"]:
             totals[it["name"]] = totals.get(it["name"], 0) + int(it["qty"])
-        asyncio.create_task(notify_client_status(o["user_id"], o["id"], "COLLECTING"))
+        spawn(notify_client_status(o["user_id"], o["id"], "COLLECTING"))
     summary = "\n".join(f"• <b>{html.escape(k)}</b>: {v} ta" for k, v in totals.items())
     await m.answer(f"📦 <b>{len(rows)} ta buyurtma yig'ishga olindi!</b>\n\n<b>Jami kerakli mahsulotlar:</b>\n{summary}",
                    reply_markup=webapp_kb("🚚 Kuryer Paneli", config.COURIER_URL))
@@ -269,6 +284,15 @@ async def cancel_cb(cb: types.CallbackQuery):
     except sv.ApiError as e:
         await cb.answer(e.message, show_alert=True)
         return
-    await cb.message.edit_text(f"❌ Buyurtma <b>№{oid}</b> bekor qilindi.")
     await cb.answer("Bekor qilindi")
+    try:
+        await cb.message.edit_text(f"❌ Buyurtma <b>№{oid}</b> bekor qilindi.")
+    except Exception as e:  # eski yoki o'chirilgan xabar: bekor qilish baribir amalga oshdi
+        logging.info("Xabarni tahrirlab bo'lmadi: %s", e)
     await after_status_change(o, old, "CANCELLED", cb.from_user.id)
+
+
+@dp.message()
+async def fallback(m: types.Message):
+    """Tanish bo'lmagan har qanday xabarga: tugmalarni qayta ko'rsatamiz."""
+    await m.answer("Quyidagi tugmalardan foydalaning 👇", reply_markup=main_keyboard(m.from_user.id))

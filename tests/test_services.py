@@ -167,3 +167,21 @@ def test_old_token_urls_are_scrubbed(shop):
     assert "SECRET" not in json.dumps(items)
     assert items[-1]["image_url"].startswith("https://x.uz/api/products/3/image")
     assert sv.product_image_ref(3)["tg_file_path"] == "photos/file_9.jpg"
+
+
+def test_stale_status_change_is_rejected(shop):
+    o = order()
+    stale = sv.get_order(o["id"])  # mijoz buyurtmani "NEW" holatida o'qidi...
+    sv.set_status(DAY, o["id"], "COLLECTING")  # ...shu orada kuryer yig'ishga oldi
+    shop.setattr(sv, "_need_order", lambda db, oid: dict(stale))
+    with pytest.raises(sv.ApiError):
+        sv.set_status(ALI, o["id"], "CANCELLED")
+    assert sv.get_order(o["id"])["status"] == "COLLECTING"
+
+
+def test_excel_does_not_run_formulas(shop):
+    import io
+    from openpyxl import load_workbook
+    order(client_name="=HYPERLINK(\"http://x\",\"y\")")
+    c = load_workbook(io.BytesIO(reports.build_excel()))["Buyurtmalar"].cell(row=2, column=3)
+    assert c.data_type == "s" and c.value.startswith("=HYPERLINK")

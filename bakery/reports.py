@@ -98,6 +98,10 @@ def build_excel() -> bytes:
             c.fill, c.font = fill, font
         for r in rows:
             ws.append(r)
+            # Mijoz ismi yoki manzili "=" bilan boshlansa, Excel uni formula deb bajarib yubormasin
+            for c in ws[ws.max_row]:
+                if isinstance(c.value, str) and c.value.startswith("="):
+                    c.data_type = "s"
         for col in ws.columns:
             ws.column_dimensions[col[0].column_letter].width = min(48, max(10, max(len(str(c.value or "")) for c in col) + 2))
 
