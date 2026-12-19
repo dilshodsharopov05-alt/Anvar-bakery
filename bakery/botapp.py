@@ -62,20 +62,35 @@ def webapp_kb(text, url):
     return kb.as_markup()
 
 
+# Pastki (reply) klaviaturadan ochilgan Mini App'ga Telegram initData bermaydi, shuning uchun
+# panelni faqat xabar ostidagi (inline) tugma yoki menyu tugmasi orqali ochamiz.
+PANEL_BUTTONS = {"👑 Admin Panel", "🚚 Kuryer Paneli", "🥖 Buyurtma berish"}
+
+
+def panel_of(uid: int):
+    if uid in ADMIN_IDS:
+        return "👑 Admin Panel", config.ADMIN_URL
+    if uid in COURIER_IDS:
+        return "🚚 Kuryer Paneli", config.COURIER_URL
+    return "🥖 Buyurtma berish", config.CLIENT_URL
+
+
+def panel_kb(uid: int):
+    return webapp_kb(*panel_of(uid))
+
+
 def main_keyboard(uid: int):
     kb = ReplyKeyboardBuilder()
+    kb.button(text=panel_of(uid)[0])
     if uid in ADMIN_IDS:
-        kb.button(text="👑 Admin Panel", web_app=types.WebAppInfo(url=config.ADMIN_URL))
         kb.button(text="📊 Smenalar hisoboti")
         kb.button(text="📥 Excel hisobot")
         kb.adjust(1, 2)
     elif uid in COURIER_IDS:
-        kb.button(text="🚚 Kuryer Paneli", web_app=types.WebAppInfo(url=config.COURIER_URL))
         kb.button(text="📋 Yangi buyurtmalarni yig'ish")
         kb.button(text="🏁 Smenani yakunlash (Z-Achot)")
         kb.adjust(1)
     else:
-        kb.button(text="🥖 Buyurtma berish", web_app=types.WebAppInfo(url=config.CLIENT_URL))
         kb.button(text="📦 Mening buyurtmalarim")
         kb.button(text="👤 Mening profilim")
         kb.adjust(1, 2)
@@ -193,6 +208,12 @@ async def cmd_start(m: types.Message):
         text = (f"Assalomu alaykum, <b>{n}</b>! 🥖\n<b>Anvar Bakery (Labzak)</b> — yangi va issiq nonlar.\n"
                 f"🚚 Yetkazib berish: <b>bepul</b> (kamida {config.MIN_DELIVERY_ITEMS} ta)\n💵 To'lov: <b>faqat naqd pul</b>")
     await m.answer(text, reply_markup=main_keyboard(uid))
+    await m.answer("Panelni ochish uchun tugmani bosing 👇", reply_markup=panel_kb(uid))
+
+
+@dp.message(F.text.in_(PANEL_BUTTONS))
+async def open_panel(m: types.Message):
+    await m.answer("Panelni ochish uchun tugmani bosing 👇", reply_markup=panel_kb(m.from_user.id))
 
 
 @dp.message(F.text == "📦 Mening buyurtmalarim")
