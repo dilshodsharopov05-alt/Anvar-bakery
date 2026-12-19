@@ -12,15 +12,19 @@ from .services import ApiError, format_sum, now, stamp
 
 
 def close_z(courier_id):
-    """Kuryerning topshirilgan va hali yopilmagan buyurtmalari bo'yicha Z-Achot.
-    Hech narsa bo'lmasa None qaytaradi."""
+    """Smena Z-Achoti: kuryer topshirgan buyurtmalar va shu smenada olib ketilgan buyurtmalar
+    (hali yopilmaganlari). Hech narsa bo'lmasa {"empty": True} qaytaradi."""
     shift = shifts.shift_of_courier(courier_id)
     label = "☀️ Kunduzgi smena" if shift == "DAY" else "🌙 Tungi smena"
     with DB() as db:
-        rows = db.all("SELECT * FROM orders WHERE courier_id=? AND status='DELIVERED' AND z_closed=0", (courier_id,))
+        rows = db.all("SELECT * FROM orders WHERE status='DELIVERED' AND z_closed=0 AND"
+                      " (courier_id=? OR (delivery_type='pickup' AND courier_id IS NULL AND shift=?))",
+                      (courier_id, shift))
         if not rows:
             return {"empty": True, "label": label}
         total = sum(int(r["total_amount"]) for r in rows)
+        pickup = [r for r in rows if r["delivery_type"] == "pickup"]
+        pickup_total = sum(int(r["total_amount"]) for r in pickup)
         items = {}
         for r in rows:
             for it in json.loads(r["items_json"] or "[]"):
@@ -34,6 +38,7 @@ def close_z(courier_id):
         db.run("INSERT INTO z_reports (shift, courier_id, courier_name, order_count, total_cash, items_summary, closed_at)"
                " VALUES (?,?,?,?,?,?,?)", (shift, courier_id, label, len(rows), total, summary, closed_at))
     return {"empty": False, "label": label, "count": len(rows), "total": total,
+            "courier_total": total - pickup_total, "pickup_total": pickup_total, "pickup_count": len(pickup),
             "summary": summary, "closed_at": closed_at}
 
 
@@ -44,10 +49,15 @@ def z_text(rep, html=True):
     if rep["empty"]:
         return f"ℹ️ {b(rep['label'])} bo'yicha yopilmagan topshirilgan buyurtmalar topilmadi."
     summary = escape(rep["summary"]) if html else rep["summary"]
+    pickup = ""
+    if rep.get("pickup_count"):
+        pickup = (f"🏃 Olib ketish, do'kon kassasida ({rep['pickup_count']} ta): {b(format_sum(rep['pickup_total']))}\n"
+                  f"💰 Smena jami: {b(format_sum(rep['total']))}\n")
     return (f"🧾 {b('Z-ACHOT (' + rep['label'] + ')')}\n"
             f"🕒 Yopildi: {rep['closed_at']}\n"
             f"📦 Topshirilgan buyurtmalar: {b(str(rep['count']) + ' ta')}\n"
-            f"💵 TOPSHIRILADIGAN NAQD PUL: {b(format_sum(rep['total']))}\n\n"
+            f"💵 TOPSHIRILADIGAN NAQD PUL (kuryer): {b(format_sum(rep.get('courier_total', rep['total'])))}\n"
+            f"{pickup}\n"
             f"{b('Sotilgan mahsulotlar:')}\n{summary}")
 
 

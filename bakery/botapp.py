@@ -127,6 +127,8 @@ async def notify_new_order(o):
         note = f"\n\n⏳ Kuryer olish vaqti o'tgan. Buyurtma <b>{o['release_at']}</b> da keyingi smena kuryeriga beriladi."
     kb = InlineKeyboardBuilder()
     kb.button(text="👑 Admin Panel", web_app=types.WebAppInfo(url=config.ADMIN_URL))
+    if o["delivery_type"] == "pickup":
+        kb.button(text="✅ Olib ketildi", callback_data=f"picked:{o['id']}")
     kb.button(text="❌ Bekor qilish", callback_data=f"cancel_order:{o['id']}")
     kb.adjust(1)
     await tell_admins(order_text(o, "🆕 YANGI BUYURTMA") + note, reply_markup=kb.as_markup())
@@ -311,6 +313,31 @@ async def cancel_cb(cb: types.CallbackQuery):
     except Exception as e:  # eski yoki o'chirilgan xabar: bekor qilish baribir amalga oshdi
         logging.info("Xabarni tahrirlab bo'lmadi: %s", e)
     await after_status_change(o, old, "CANCELLED", cb.from_user.id)
+
+
+@dp.callback_query(F.data.startswith("picked:"))
+async def picked_cb(cb: types.CallbackQuery):
+    """Admin: mijoz olib ketish buyurtmasini do'kondan olib ketdi."""
+    if cb.from_user.id not in ADMIN_IDS:
+        await cb.answer("Faqat admin uchun", show_alert=True)
+        return
+    oid = int(cb.data.split(":")[1])
+    o = await run(sv.get_order, oid)
+    if not o or o["delivery_type"] != "pickup":
+        await cb.answer("Buyurtma topilmadi", show_alert=True)
+        return
+    try:
+        o, old = await run(sv.set_status, actor_of(cb.from_user.id), oid, "DELIVERED")
+    except sv.ApiError as e:
+        await cb.answer(e.message, show_alert=True)
+        return
+    await cb.answer("Topshirildi")
+    try:
+        await cb.message.edit_reply_markup(reply_markup=None)
+        await cb.message.reply(f"✅ <b>№{oid}</b> buyurtmani mijoz olib ketdi.")
+    except Exception as e:
+        logging.info("Xabarni tahrirlab bo'lmadi: %s", e)
+    await after_status_change(o, old, "DELIVERED", cb.from_user.id)
 
 
 @dp.message()

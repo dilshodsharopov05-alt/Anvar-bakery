@@ -211,9 +211,11 @@ function renderOrders(){
 <div class="line">📞 <a href="tel:${esc(String(o.phone).replace(/[^\d+]/g,""))}">${esc(o.phone)}</a> · 📍 ${esc(o.address)}<br>🕒 ${esc(o.created_at)} · ${o.shift==="DAY"?"☀️ Kunduzgi":"🌙 Tungi"}${o.delivery_type==="pickup"?" · 🏃 Olib ketish":""}
 ${o.held?`<br><b>⏳ Kuryerga ${esc(String(o.release_at).slice(11))} da beriladi</b>`:""}${lt?`<br><span class="bd late">⚠️ Kechikkan</span>`:""}</div>
 <div class="items">${esc(lines)}</div>
-<div class="row"><b>💵 ${money(o.total_amount)}</b>${+o.z_closed?`<span class="bd">🔒 Z-Achot yopilgan</span>`:`<div class="two"><button class="btn ghost" onclick="openOrder(${+o.id})">✏️</button>${OPEN.includes(o.status)?`<button class="btn danger" onclick="cancelOrder(${+o.id})">❌</button>`:""}</div>`}</div></div>`;
+<div class="row"><b>💵 ${money(o.total_amount)}</b>${+o.z_closed?`<span class="bd">🔒 Z-Achot yopilgan</span>`:`<div class="two">${o.delivery_type==="pickup"&&OPEN.includes(o.status)?`<button class="btn" onclick="pickedUp(${+o.id})">✅ Olib ketildi</button>`:""}<button class="btn ghost" onclick="openOrder(${+o.id})">✏️</button>${OPEN.includes(o.status)?`<button class="btn danger" onclick="cancelOrder(${+o.id})">❌</button>`:""}</div>`}</div></div>`;
   }).join("")||`<div class="empty">Buyurtma topilmadi.</div>`;
 }
+function pickedUp(id){ask(`Buyurtma №${id} ni mijoz olib ketdimi?`,()=>act(null,async()=>{
+  await api("/api/orders/status",{json:{order_id:id,status:"DELIVERED"}});toast("Topshirildi");loadOrders()}))}
 function cancelOrder(id){ask(`Buyurtma №${id} bekor qilinsinmi?`,()=>act(null,async()=>{
   await api("/api/orders/status",{json:{order_id:id,status:"CANCELLED"}});toast("Bekor qilindi");loadOrders()}))}
 

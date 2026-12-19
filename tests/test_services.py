@@ -185,3 +185,18 @@ def test_excel_does_not_run_formulas(shop):
     order(client_name="=HYPERLINK(\"http://x\",\"y\")")
     c = load_workbook(io.BytesIO(reports.build_excel()))["Buyurtmalar"].cell(row=2, column=3)
     assert c.data_type == "s" and c.value.startswith("=HYPERLINK")
+
+
+def test_pickup_goes_into_shift_z_report(shop):
+    d = order()                                                    # kunduzgi kuryer yetkazadi
+    p = order(dtype="pickup", items=[{"id": 2, "qty": 1}])          # kunduzgi smenada olib ketish
+    sv.set_status(DAY, d["id"], "DELIVERED")
+    with pytest.raises(sv.ApiError):
+        sv.set_status(DAY, p["id"], "DELIVERED")                    # kuryer olib ketishni belgilay olmaydi
+    sv.set_status(ADMIN, p["id"], "DELIVERED")
+    assert reports.close_z(config.NIGHT_COURIER_ID)["empty"] is True  # tungi smenaga tushmaydi
+    rep = reports.close_z(config.DAY_COURIER_ID)
+    assert rep["count"] == 2 and rep["pickup_count"] == 1
+    assert rep["courier_total"] == d["total_amount"] and rep["pickup_total"] == p["total_amount"]
+    assert "do'kon kassasida" in reports.z_text(rep) and "do'kon" in reports.z_text(rep, html=False)
+    assert reports.admin_stats()["cash_day"] == 0
